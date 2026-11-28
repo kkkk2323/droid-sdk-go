@@ -26,6 +26,7 @@ export function toolHandlers(input) {
                 userInvocable: skill.userInvocable ?? true,
                 enabled: disabledAt.length === 0,
                 ...(skill.content ? { content: skill.content } : {}),
+                ...(skill.frontmatterIssues?.length ? { frontmatterIssues: skill.frontmatterIssues } : {}),
                 ...(disabledAt.length > 0
                     ? { disabledBy: { kind: 'ledger', sources: disabledAt.map((level) => ({ level })) } }
                     : {}),

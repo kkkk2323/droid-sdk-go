@@ -338,7 +338,7 @@ export function permissionTurn(options) {
     };
 }
 /** The AskUser call's input: Claude Code's shape when options are described. */
-function askUserInput(options) {
+function askUserInput(options, context) {
     const descriptions = options.optionDescriptions;
     if (!descriptions)
         return undefined;
@@ -349,6 +349,7 @@ function askUserInput(options) {
                 header: 'Choice',
                 options: options.options.map((label, i) => ({ label, description: descriptions[i] ?? '' })),
                 multiSelect: options.multiSelect ?? false,
+                ...(context ? { context } : {}),
             },
         ],
     };
@@ -415,9 +416,12 @@ export function askUserTurn(options) {
 }
 /**
  * Handler for `daemon.add_user_message` where the agent queues a question
- * (droid 1.1's AskUser with `blocking: false`) and keeps working: the tool
- * returns at once and the turn ends with `reply`. When a Client answers, the
- * Daemon saves a user-only receipt, reports the set resolved to every Client
+ * and keeps working: the tool returns at once and the turn ends with `reply`.
+ * As in droid 1.23, the session decides which AskUser calls queue: the call's
+ * input says nothing about it, `daemon.ask_user` carries `blocking: false`,
+ * and the result's first line is the one record of it in the transcript. The
+ * context is the question's own (droid 1.20), not the set's. When a Client
+ * answers, the Daemon saves a user-only receipt, reports the set resolved to every Client
  * (`ask_user_resolved`), and gives the agent the record as a user message
  * that starts a turn, as droid 1.1 does.
  */
@@ -434,12 +438,8 @@ export function queuedAskUserTurn(options) {
                 type: 'tool_use',
                 id: toolUseId,
                 name: 'AskUser',
-                input: {
-                    ...(askUserInput(options) ?? {
-                        questionnaire: `1. [question] ${question}\n[topic] Choice\n${options.options.map((o) => `[option] ${o}`).join('\n')}`,
-                    }),
-                    blocking: false,
-                    context: options.context,
+                input: askUserInput(options, options.context) ?? {
+                    questionnaire: `1. [question] ${question}\n[topic] Choice\n[context] ${options.context}\n${options.options.map((o) => `[option] ${o}`).join('\n')}`,
                 },
             };
             daemon.notify(sessionId, { type: 'tool_call', toolUse });
@@ -467,10 +467,10 @@ export function queuedAskUserTurn(options) {
                         question,
                         options: options.options,
                         ...(options.optionDescriptions ? { optionDescriptions: options.optionDescriptions } : {}),
+                        context: options.context,
                     },
                 ],
                 blocking: false,
-                context: options.context,
             });
             daemon.notify(sessionId, {
                 type: 'tool_result',

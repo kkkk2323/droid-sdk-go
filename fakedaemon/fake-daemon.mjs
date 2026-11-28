@@ -38605,6 +38605,7 @@ function toolHandlers(input2) {
         userInvocable: skill.userInvocable ?? true,
         enabled: disabledAt.length === 0,
         ...skill.content ? { content: skill.content } : {},
+        ...skill.frontmatterIssues?.length ? { frontmatterIssues: skill.frontmatterIssues } : {},
         ...disabledAt.length > 0 ? { disabledBy: { kind: "ledger", sources: disabledAt.map((level) => ({ level })) } } : {}
       };
     }),
@@ -40104,7 +40105,7 @@ function permissionTurn(options) {
     return {};
   };
 }
-function askUserInput(options) {
+function askUserInput(options, context) {
   const descriptions = options.optionDescriptions;
   if (!descriptions) return void 0;
   return {
@@ -40113,7 +40114,8 @@ function askUserInput(options) {
         question: options.question,
         header: "Choice",
         options: options.options.map((label, i) => ({ label, description: descriptions[i] ?? "" })),
-        multiSelect: options.multiSelect ?? false
+        multiSelect: options.multiSelect ?? false,
+        ...context ? { context } : {}
       }
     ]
   };
@@ -40190,14 +40192,11 @@ function queuedAskUserTurn(options) {
         type: "tool_use",
         id: toolUseId,
         name: "AskUser",
-        input: {
-          ...askUserInput(options) ?? {
-            questionnaire: `1. [question] ${question}
+        input: askUserInput(options, options.context) ?? {
+          questionnaire: `1. [question] ${question}
 [topic] Choice
+[context] ${options.context}
 ${options.options.map((o) => `[option] ${o}`).join("\n")}`
-          },
-          blocking: false,
-          context: options.context
         }
       };
       daemon2.notify(sessionId, { type: "tool_call", toolUse });
@@ -40222,11 +40221,11 @@ ${options.options.map((o) => `[option] ${o}`).join("\n")}`
             topic: "Choice",
             question,
             options: options.options,
-            ...options.optionDescriptions ? { optionDescriptions: options.optionDescriptions } : {}
+            ...options.optionDescriptions ? { optionDescriptions: options.optionDescriptions } : {},
+            context: options.context
           }
         ],
-        blocking: false,
-        context: options.context
+        blocking: false
       });
       daemon2.notify(sessionId, {
         type: "tool_result",

@@ -32,13 +32,15 @@ type AskUser struct {
 	SessionID  string
 	ToolCallID string
 	Questions  []protocol.AskUserQuestion
-	// Queued: a queued question set (droid 1.1, AskUser with blocking
-	// false). The agent keeps working past it and gets the answers at a
+	// Queued: a queued question set (daemon.ask_user with blocking false,
+	// droid 1.1). The agent keeps working past it and gets the answers at a
 	// later turn, so nothing waits on it: it does not put the Session in
 	// waiting, and it stays while the turn goes on or is stopped, until it
 	// is answered or the Daemon reports it resolved.
 	Queued bool
-	// Context is a queued set's explanation, shown above its questions.
+	// Context is a queued set's explanation, shown above its questions, as
+	// droid 1.1 sent it. From droid 1.20 each question carries its own
+	// (AskUserQuestion.Context) and this is empty.
 	Context    string
 	Restored   bool
 	ReceivedAt time.Time

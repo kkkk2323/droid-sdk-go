@@ -14,6 +14,8 @@ export interface SkillFixture {
   /** Levels that turned it off; `org` makes it read-only. */
   disabledAt?: Array<'user' | 'project' | 'org'>
   content?: string
+  /** Why droid rejected its SKILL.md frontmatter (droid 1.23); the skill is listed but not loaded. */
+  frontmatterIssues?: Array<{ path: string; code: 'missing' | 'invalid_type' | 'invalid'; expected?: string }>
 }
 
 export interface McpServerFixture {
@@ -80,6 +82,7 @@ export function toolHandlers(input: ToolsInput): Record<string, MethodHandler> {
         userInvocable: skill.userInvocable ?? true,
         enabled: disabledAt.length === 0,
         ...(skill.content ? { content: skill.content } : {}),
+        ...(skill.frontmatterIssues?.length ? { frontmatterIssues: skill.frontmatterIssues } : {}),
         ...(disabledAt.length > 0
           ? { disabledBy: { kind: 'ledger', sources: disabledAt.map((level) => ({ level })) } }
           : {}),
