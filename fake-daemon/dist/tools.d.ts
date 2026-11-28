@@ -8,6 +8,12 @@ export interface SkillFixture {
     /** Levels that turned it off; `org` makes it read-only. */
     disabledAt?: Array<'user' | 'project' | 'org'>;
     content?: string;
+    /** Why droid rejected its SKILL.md frontmatter (droid 1.23); the skill is listed but not loaded. */
+    frontmatterIssues?: Array<{
+        path: string;
+        code: 'missing' | 'invalid_type' | 'invalid';
+        expected?: string;
+    }>;
 }
 export interface McpServerFixture {
     name: string;

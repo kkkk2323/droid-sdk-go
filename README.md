@@ -4,7 +4,7 @@ A Go client for the Droid Daemon (`droid daemon`), the JSON-RPC-over-WebSocket
 protocol that Factory's TypeScript SDK (`@factory/droid-sdk`) speaks. Pure Go,
 no Node at run time.
 
-Checked against `droid daemon` 0.233.0 (protocol 1.245.0) and used with droid 1.12;
+Checked against `droid daemon` 0.233.0 (protocol 1.245.0) and used with droid 1.23;
 types generated from `@factory/droid-sdk` 0.11.0 (protocol 1.332.0), which has
 everything this package once added by hand for droid 1.0 to 1.2 (see "Upgrading" below).
 
@@ -114,7 +114,22 @@ which `PrependOlderMessages` brings back.
   answered, or the set was asked again under a new id). Answers come back
   to the agent as a user message with id `ask-user-answer:<toolCallId>`,
   after a user-only system receipt `ask-user-receipt:<toolCallId>` that
-  renderers skip.
+  renderers skip. From droid 1.23 the session decides which calls queue (a
+  first-party client in `/migrate` or a Missions 2.0 session; never a
+  Session this SDK drives, whose surface is not one): the AskUser call's
+  input no longer carries `blocking`, `daemon.ask_user` still does, and in
+  a transcript the call's result is the one record of it, a first line
+  `Queued. The user's answers will arrive later as a user message naming
+  this AskUser call; keep working.` or `Not queued again: these questions
+  are already pending as AskUser call <id>. …` for a repeat of a pending
+  set.
+- Question context (droid 1.20): each `AskUserQuestion` carries its own
+  `context`, shown under the question; the set-level `context` of
+  `daemon.ask_user` (droid 1.1, `AskUser.Context`) is no longer sent.
+- Skill diagnostics (droid 1.23): `daemon.list_skills` lists a skill whose
+  SKILL.md frontmatter droid rejected, with `frontmatterIssues` (field path,
+  code, expected YAML type; never values). Such a skill is not loaded,
+  whatever `enabled` says.
 - `child_session_settled` (droid 1.1) on a parent Session settles a Task
   child the Client may not reach (another computer): the store sets the
   child's summary status and its working state to idle.
@@ -234,8 +249,12 @@ DaemonClient method table out of its bundle, and rewrites `protocol/` and
 `droid` has that the release lacks is listed in `gen/gen.mjs`: fields on
 generated structs in `NEWER_FIELDS`, whole types in `NEWER_TYPES` and
 methods in `NEWER_METHODS`; generation fails once a release has one of
-them itself. Against 0.11.0 all three are empty: 0.11.0 has every field,
-type and method they held for droid 1.0 to 1.2.
+them itself. 0.11.0 has every field, type and method they held for droid
+1.0 to 1.2. Against 0.11.0 they hold what droid 1.20 to 1.23 add:
+
+- `NEWER_FIELDS`: `frontmatterIssues` on `SkillInfo`, and `context` on
+  `AskUserQuestion` (droid 1.20).
+- `NEWER_TYPES`: `SkillFrontmatterIssue` and `SkillFrontmatterIssueCode`.
 
 `ask_user_resolved`, `child_session_settled` and
 `background_processes_changed` are in the generated notification union since

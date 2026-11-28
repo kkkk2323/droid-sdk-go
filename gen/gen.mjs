@@ -350,12 +350,45 @@ function comment(text, indent = '') {
 // come from does not have yet. Kept here so that regenerating keeps them; a
 // release that adds one makes its entry here a duplicate, which gen fails on.
 const NEWER_FIELDS = {
+  AskUserQuestion: [
+    ['context', 'string', 'Why this question is asked and what the choice affects, shown under the question (droid 1.20, in place of the set-level context of AskUserParams). Required on every question of a queued set; absent when the agent gave none.'],
+  ],
+  SkillInfo: [
+    ['frontmatterIssues', '[]SkillFrontmatterIssue', 'Why the SKILL.md frontmatter was rejected, which keeps the skill from loading (droid 1.23): field paths and codes only, never values. Absent when it parsed, and from older Daemons.'],
+  ],
 }
 
 // Types and methods of droid's Daemon that the release lacks, named as the
 // generator would name them from droid's own schemas. A release that has
 // one makes it a duplicate, which gen fails on.
-const NEWER_TYPES = {}
+const NEWER_TYPES = {
+  SkillFrontmatterIssueCode: `// SkillFrontmatterIssueCode is why droid rejected a SKILL.md frontmatter field
+// (droid 1.23). A code newer than this package is kept as sent; read it as
+// SkillFrontmatterIssueCodeInvalid, as droid's own clients do.
+type SkillFrontmatterIssueCode string
+
+const (
+	// A required field is absent.
+	SkillFrontmatterIssueCodeMissing SkillFrontmatterIssueCode = "missing"
+	// A field holds the wrong YAML type; the issue names the expected one.
+	SkillFrontmatterIssueCodeInvalidType SkillFrontmatterIssueCode = "invalid_type"
+	// Any other rejection, such as a list of tools that is not a list.
+	SkillFrontmatterIssueCodeInvalid SkillFrontmatterIssueCode = "invalid"
+)
+`,
+  SkillFrontmatterIssue: `// SkillFrontmatterIssue is one rejected field of a skill's SKILL.md
+// frontmatter (droid 1.23).
+type SkillFrontmatterIssue struct {
+	// The rejected field and any list index, or "<root>" for the frontmatter as
+	// a whole.
+	Path string \`json:"path"\`
+	Code SkillFrontmatterIssueCode \`json:"code"\`
+	// The YAML type the field must have (string, boolean, number, array,
+	// object), with SkillFrontmatterIssueCodeInvalidType.
+	Expected string \`json:"expected,omitempty"\`
+}
+`,
+}
 const NEWER_METHODS = []
 
 function emitStruct(s, shape = shapeOf(s)) {

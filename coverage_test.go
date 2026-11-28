@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/kkkk2323/droid-sdk-go/fakedaemon"
@@ -39,8 +40,11 @@ func TestDaemonMethods(t *testing.T) {
 			{Title: "Write docs", Cwd: "/Users/dev/acme-docs"},
 		},
 		Input: map[string]any{
-			"commands":    []map[string]any{{"name": "review", "description": "Review the diff"}},
-			"skills":      []map[string]any{{"name": "tdd", "description": "Test first"}},
+			"commands": []map[string]any{{"name": "review", "description": "Review the diff"}},
+			"skills": []map[string]any{
+				{"name": "tdd", "description": "Test first"},
+				{"name": "broken", "frontmatterIssues": []map[string]any{{"path": "description", "code": "invalid_type", "expected": "string"}}},
+			},
 			"mcpServers":  []map[string]any{{"name": "linear", "type": "http", "tools": []map[string]any{{"name": "create_issue"}, {"name": "search"}}}},
 			"mcpRegistry": []map[string]any{{"name": "sentry", "description": "Errors", "type": "http", "url": "https://mcp.sentry.dev/mcp"}},
 			"files":       map[string]any{"/Users/dev/acme-web/README.md": map[string]any{"mimeType": "text/markdown", "base64": base64.StdEncoding.EncodeToString([]byte("# Acme\n"))}},
@@ -113,8 +117,12 @@ func TestDaemonMethods(t *testing.T) {
 
 	t.Run("skills and commands", func(t *testing.T) {
 		skills := must(c.ListSkills(ctx, protocol.ListSkillsParams{SessionID: id}))(t)
-		if len(skills.Skills) != 1 || skills.Skills[0].Name != "tdd" {
+		if len(skills.Skills) != 2 || skills.Skills[0].Name != "tdd" || skills.Skills[0].FrontmatterIssues != nil {
 			t.Fatalf("skills: %+v", skills.Skills)
+		}
+		want := []protocol.SkillFrontmatterIssue{{Path: "description", Code: protocol.SkillFrontmatterIssueCodeInvalidType, Expected: "string"}}
+		if got := skills.Skills[1].FrontmatterIssues; !reflect.DeepEqual(got, want) {
+			t.Fatalf("frontmatter issues: %+v", got)
 		}
 		if r := must(c.SetSkillDisabled(ctx, protocol.SetSkillDisabledParams{SessionID: id, SkillName: "tdd", Disabled: true}))(t); !r.Success {
 			t.Fatal("skill not disabled")

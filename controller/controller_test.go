@@ -269,7 +269,7 @@ func TestQueuedAskUserTurn(t *testing.T) {
 	}
 	e, next := r.wait(t, 0, "AskUser requested", func(e controller.Event) bool { _, ok := e.(controller.AskUserRequested); return ok })
 	a := e.(controller.AskUserRequested).AskUser
-	if !a.Queued || a.Context != "The models look the same either way; I write them meanwhile." {
+	if !a.Queued || len(a.Questions) != 1 || a.Questions[0].Context != "The models look the same either way; I write them meanwhile." {
 		t.Fatalf("asked %+v", a)
 	}
 	_, onext := ro.wait(t, 0, "the other Client asked too", func(e controller.Event) bool { _, ok := e.(controller.AskUserRequested); return ok })

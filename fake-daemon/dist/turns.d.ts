@@ -79,7 +79,7 @@ export declare function askUserTurn(options: AskUserTurnOptions): MethodHandler;
 export interface QueuedAskUserTurnOptions {
     question: string;
     options: string[];
-    /** The set's explanation the Client shows above its question. */
+    /** Why the question is asked, shown under it: required on a queued question. */
     context: string;
     /** What the agent streams while the question waits. */
     reply: string;
@@ -88,9 +88,12 @@ export interface QueuedAskUserTurnOptions {
 }
 /**
  * Handler for `daemon.add_user_message` where the agent queues a question
- * (droid 1.1's AskUser with `blocking: false`) and keeps working: the tool
- * returns at once and the turn ends with `reply`. When a Client answers, the
- * Daemon saves a user-only receipt, reports the set resolved to every Client
+ * and keeps working: the tool returns at once and the turn ends with `reply`.
+ * As in droid 1.23, the session decides which AskUser calls queue: the call's
+ * input says nothing about it, `daemon.ask_user` carries `blocking: false`,
+ * and the result's first line is the one record of it in the transcript. The
+ * context is the question's own (droid 1.20), not the set's. When a Client
+ * answers, the Daemon saves a user-only receipt, reports the set resolved to every Client
  * (`ask_user_resolved`), and gives the agent the record as a user message
  * that starts a turn, as droid 1.1 does.
  */
